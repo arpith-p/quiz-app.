@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quiz App with a Countdown Timer</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <span class="brand">Quiz App with a Countdown Timer</span>
+      <span class="brand-note">Java Micro Project</span>
+    </div>
+  </header>
+
+  <main>
+    <div id="message" class="message" role="alert" hidden></div>
+
+    <section id="view-home" class="view">
+      <div class="card">
+        <h1>Quiz App with a Countdown Timer</h1>
+        <p class="lead">Test your knowledge of Java and web technologies against the clock.
+          Choose a topic, answer the questions and get your score as soon as you submit.</p>
+        <h2>Basic instructions</h2>
+        <ol class="rules">
+          <li>Select a category, difficulty level and number of questions.</li>
+          <li>The countdown starts as soon as the quiz begins.</li>
+          <li>Move between questions freely using Previous, Next or the question numbers.</li>
+          <li>The quiz is submitted automatically when the time reaches zero.</li>
+        </ol>
+        <button id="btn-start" class="btn primary">Start Quiz</button>
+      </div>
+    </section>
+
+    <section id="view-instructions" class="view" hidden>
+      <div class="card">
+        <h1>Quiz instructions</h1>
+        <div class="setup">
+          <label>Category <select id="category"></select></label>
+          <label>Difficulty <select id="difficulty"></select></label>
+          <label>Number of questions <select id="count"></select></label>
+        </div>
+        <dl class="summary">
+          <div><dt>Questions</dt><dd id="info-count">-</dd></div>
+          <div><dt>Time allotted</dt><dd id="info-time">-</dd></div>
+          <div><dt>Pass mark</dt><dd id="info-pass">-</dd></div>
+        </dl>
+        <p id="info-note" class="note" hidden></p>
+        <h2>Question format</h2>
+        <p>Each question is either multiple choice with four options or true or false.
+          Only one option is correct.</p>
+        <h2>Rules</h2>
+        <ul class="rules">
+          <li>Easy questions carry 1 mark, Medium 2 marks and Hard 3 marks.</li>
+          <li>There is no negative marking. An unanswered question scores zero.</li>
+          <li id="info-rate">The time allotted depends on the number of questions.</li>
+          <li>Refreshing the page or changing questions does not reset the timer.</li>
+        </ul>
+        <h2>Submitting answers</h2>
+        <p>An answer is saved as soon as you select it. Press <strong>Submit Quiz</strong> and
+          confirm when you have finished. If the time runs out first, the saved answers are
+          submitted automatically.</p>
+        <div class="actions">
+          <button id="btn-back" class="btn">Back</button>
+          <button id="btn-begin" class="btn primary">Begin Quiz</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-quiz" class="view" hidden>
+      <div class="statusbar">
+        <div class="status-text">
+          <strong id="position">Question 1 of 10</strong>
+          <span id="answered-count">0 answered, 10 unanswered</span>
+        </div>
+        <div id="timer" class="timer" role="timer">
+          <span class="timer-label">Time remaining</span>
+          <span id="time" class="timer-value">00:00</span>
+        </div>
+      </div>
+      <div class="progress" aria-hidden="true"><div id="progress-fill"></div></div>
+      <p id="time-warning" class="time-warning" aria-live="assertive"></p>
+
+      <div class="quiz-layout">
+        <div class="card question-card">
+          <p id="meta" class="meta"></p>
+          <fieldset id="options-box">
+            <legend id="question-text"></legend>
+            <div id="options"></div>
+          </fieldset>
+          <button id="btn-clear" class="link">Clear selection</button>
+          <div class="actions spread">
+            <button id="btn-prev" class="btn">Previous</button>
+            <button id="btn-next" class="btn primary">Next</button>
+          </div>
+        </div>
+        <aside class="card palette-card">
+          <h2>Questions</h2>
+          <div id="palette" class="palette"></div>
+          <ul class="legend">
+            <li><span class="key answered"></span>Answered</li>
+            <li><span class="key"></span>Unanswered</li>
+            <li><span class="key current"></span>Current</li>
+          </ul>
+          <button id="btn-submit" class="btn submit">Submit Quiz</button>
+        </aside>
+      </div>
+    </section>
+
+    <section id="view-result" class="view" hidden>
+      <div class="card">
+        <h1>Quiz result</h1>
+        <p id="auto-banner" class="banner" hidden>Time expired. Your quiz was submitted automatically.</p>
+        <div class="score">
+          <div>
+            <span id="percentage" class="score-value">0%</span>
+            <span id="marks" class="score-sub"></span>
+          </div>
+          <span id="verdict" class="verdict"></span>
+        </div>
+        <dl class="summary five">
+          <div><dt>Total questions</dt><dd id="r-total"></dd></div>
+          <div class="good"><dt>Correct</dt><dd id="r-correct"></dd></div>
+          <div class="bad"><dt>Incorrect</dt><dd id="r-incorrect"></dd></div>
+          <div><dt>Unanswered</dt><dd id="r-unanswered"></dd></div>
+          <div><dt>Time taken</dt><dd id="r-time"></dd></div>
+        </dl>
+        <div class="actions">
+          <button id="btn-restart" class="btn primary">Restart Quiz</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Answer review</h2>
+        <ol id="review" class="review"></ol>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="confirm">
+    <h2>Submit the quiz?</h2>
+    <p id="confirm-text"></p>
+    <p id="confirm-time" class="note"></p>
+    <div class="actions">
+      <button id="btn-cancel" class="btn">Continue Quiz</button>
+      <button id="btn-confirm" class="btn primary">Yes, Submit</button>
+    </div>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>
