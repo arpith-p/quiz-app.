@@ -51,4 +51,3 @@ Browser tests (optional; need Python and Playwright):
 
 ## Marking
 Easy 1 mark, Medium 2, Hard 3. No negative marking. Pass mark is 40%.
-# quiz-app.
