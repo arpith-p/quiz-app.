@@ -47,6 +47,9 @@ public abstract class Question {
     /** Name of the question format, shown to the user. */
     public abstract String getTypeLabel();
 
+    /** One line in the questions.txt format, so the question can be saved and read back. */
+    public abstract String toRecord();
+
     /** Returns the version of this question to be used in one quiz attempt. */
     public abstract Question prepareForAttempt(Random random);
 

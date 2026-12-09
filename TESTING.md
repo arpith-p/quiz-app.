@@ -1,83 +1,53 @@
-# Testing
+# Testing (version 2: login, roles, teacher area)
 
-Date: 06 December 2026  
-Environment: Linux, openjdk version "21.0.13.1" 2026-11-17, Chromium (Playwright)  
-Not tested: Windows or macOS (including `run.bat`), Firefox, Safari, real phones.
+Date: 09 December 2026
+Environment: Linux, openjdk 21.0.13.1, code compiled with `--release 17` (the project's minimum JDK) and
+all compiler warnings on; Chromium (Playwright) for the manual browser check.
+**Not tested: Windows (including `run.bat` and `test.bat`), macOS, Firefox, Safari, real phones.**
 
 ## How to run
+`test.bat` (Windows) or `sh test.sh`. It compiles everything and runs both test programs below.
 
-Java tests: compile and run `test/TestRunner.java` (commands are in README.md).  
-Browser tests: `python test/BrowserTests.py` (needs Python and Playwright, takes about 4 minutes).
+## 1. TestRunner: 42 of 42 passed
+The 25 tests of version 1 (question bank, timer, scoring, automatic submission, manager) pass unchanged in
+behaviour, which shows the quiz logic was preserved. 17 new tests cover: the file format, salted password hashes
+(not stored in plain text), demo accounts, a student account cannot sign in as teacher, registration rules,
+accounts and teacher questions surviving a restart, session tokens, the 5-failure lock, quiz ownership, one
+running quiz per student, and saving and reloading attempts (including auto-submitted ones and a half-written file).
 
-## Required scenarios
+## 2. IntegrationTests: 32 of 32 passed
+These start the real server and send real HTTP requests. Highlights:
 
-| # | Scenario | Test |
-|---|---|---|
-| 1 | Starting a quiz | T01 |
-| 2 | Questions load | T02 |
-| 3 | Selecting answers | T03 |
-| 4 | Next and Previous | T04 |
-| 5 | Countdown decreases | T05 |
-| 6 | Timer not reset by navigation | T06, T07 |
-| 7 | Automatic submission | T17-T20 |
-| 8 | Manual submission | T08 |
-| 9 | Scoring accuracy | T09, T13 |
-| 10 | Unanswered questions | T10 |
-| 11 | Result display | T11 |
-| 12 | Restart | T12 |
-| 13 | Invalid inputs | T15, T16 |
+| Check | Result |
+|---|---|
+| Not signed in: every student/teacher address redirects to login; POSTs get 401 | Pass |
+| Wrong password, unknown ID and wrong role give the same message and no cookie | Pass |
+| Student gets 403 on all teacher pages | Pass |
+| Student posts the teacher "create question" forms directly: 403, nothing saved, no file written | Pass |
+| `role=teacher` and similar extra parameters, forged or guessed cookies: no extra rights | Pass |
+| Teacher form without the form token, or with a foreign Origin header: 403 | Pass |
+| Foreign Host header (DNS rebinding): 400 | Pass |
+| Teacher gets 403 on student pages and cannot start a quiz | Pass |
+| Teacher creates MCQ and True/False questions; invalid input is rejected and saves nothing | Pass |
+| Student takes a quiz on the new category; no explanation shown during the quiz | Pass |
+| Another student cannot open, answer, submit or view a quiz or result of someone else (404) | Pass |
+| Teacher sees In progress, then Submitted, with student, answers, correct answers, score | Pass |
+| Expired quiz is auto-submitted, status "Auto-submitted (time expired)" visible to student and teacher | Pass |
+| Self-registration only creates students; duplicate/weak input rejected; names are HTML-escaped | Pass |
+| Password change signs out other browsers; weak or published passwords refused | Pass |
+| Logout ends the session on the server; 5 wrong passwords lock the ID | Pass |
+| Only `style.css` is served (no `.js`, data or source files); CSP forbids scripts; no script code in any of the 50+ pages checked | Pass |
+| After a restart: accounts, teacher questions and all results are still there | Pass |
 
-## Browser tests (22 of 22 passed)
+## 3. Manual browser check (Chromium)
+Signed in as student and teacher and went through every page. Checked: the countdown ticks on a page with no
+script (60, 58, 55 seconds three seconds apart, correct minutes/seconds split); answers are saved on click;
+the quiz was auto-submitted at zero and the browser moved to the result page by itself; a student opening
+`/teacher/questions` got "Access denied" (403). This check found one real bug (the Referrer-Policy header made
+the browser send `Origin: null`, which the cross-site check rejected, so login failed in a real browser). It is fixed
+and the integration test now asserts the header. Screenshots are in `screenshots/`.
 
-| ID | Scenario | Observed | Status |
-|---|---|---|---|
-| T01 | Starting a quiz | Instructions showed 10 questions, 5 min, 40% pass mark; quiz opened | Pass |
-| T02 | Loading questions | 10 unique questions loaded; running-quiz response held no correct answers | Pass |
-| T03 | Selecting, changing and clearing an answer | Saved, changed and cleared correctly; counters updated | Pass |
-| T04 | Next and Previous navigation | Position updated, selection retained, end buttons disabled | Pass |
-| T05 | Countdown decreases | Display fell 5 s in 5.0 s of real time | Pass |
-| T06 | Timer is not reset by navigation | Server time fell steadily from 293280 ms to 290110 ms | Pass |
-| T07 | Page refresh during a quiz | Resumed same quiz; 291 s before refresh, 290 s after | Pass |
-| T08 | Manual submission with confirmation | Dialog reported 7 answered, 3 unanswered; Cancel and Confirm both behaved correctly | Pass |
-| T09 | Scoring accuracy | 6/17 marks = 35.29% (FAIL), matching expected 35.29% | Pass |
-| T10 | Unanswered questions | 3 questions listed as Unanswered with 'Not answered' | Pass |
-| T11 | Result page | Total 10, correct 4, incorrect 3, unanswered 3; review listed all 10; result survived refresh | Pass |
-| T12 | Restarting the quiz | New quiz id, timer back at 05:00, 0 answered | Pass |
-| T13 | All correct and nothing answered | All correct: 100% PASS. Blank paper: 0% FAIL, 5 unanswered | Pass |
-| T14 | Category and difficulty filters | 3 Java Basics / Hard questions, 1 min 30 sec, with an explanatory note | Pass |
-| T15 | Invalid input to the server | All 13 invalid requests rejected with the expected status; server stayed up | Pass |
-| T16 | Server unreachable and expired session | Failed save was reported and rolled back; unknown quiz returned the user to Home | Pass |
-| T17 | Automatic submission after a full real countdown (150 s) | Warning at 00:38, critical at 00:10, auto-submitted after 150.0 s; 2 correct, 1 incorrect, 2 unanswered; late answer got HTTP 409; remaining time 0 | Pass |
-| T18 | Time expires while the confirmation box is open | Dialog closed itself and the auto-submitted result was shown (2 s per question server) | Pass |
-| T19 | Time expires while the server cannot be reached | Timer held at 00:00 with all controls disabled; result loaded after reconnection | Pass |
-| T20 | Browser closed before time expires | Quiz was marked auto-submitted with the one saved answer | Pass |
-| T21 | Small screen layout (390 px wide) | Home, instructions, quiz and result all fitted within 390 px | Pass |
-| T22 | Browser script errors | No uncaught errors | Pass |
-
-## Java tests (25 of 25 passed)
-
-1. Question bank loads all 36 questions
-2. Bank has four categories with 9 questions each
-3. Each category has 3 questions per difficulty
-4. Shuffling options keeps the same correct answer
-5. True or false options keep a fixed order
-6. Question constructor rejects invalid data
-7. Malformed question file is reported with its line number
-8. Timer counts down with the clock
-9. Timer never becomes negative
-10. Starting the timer again does not reset it
-11. Stopped timer stays frozen
-12. All correct answers give 100 percent and a pass
-13. Mixed answers are scored by marks
-14. Nothing answered gives zero
-15. Pass mark boundary: exactly 40 percent passes
-16. Changing and clearing an answer
-17. Invalid question or option number is rejected
-18. Expired quiz is submitted automatically with saved answers
-19. No answer is accepted after the time expires
-20. Submitting twice returns the same result
-21. Manager creates a quiz without repeated questions
-22. Question order is randomised
-23. Short pool gives a shorter quiz
-24. Manager rejects invalid settings
-25. Scheduler submits a real quiz after its time (5 seconds)
+## Known gaps
+* Version 1's Python browser tests were removed (no other language is allowed); the Java tests above replace them.
+* The browser check was done by hand and is not repeatable by script.
+* The project report in `report/` and the screenshots in `screenshots/v1-original/` describe version 1.

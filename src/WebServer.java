@@ -1,4 +1,3 @@
-
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
@@ -14,12 +13,15 @@ public class WebServer {
     private final HttpServer server;
     private final ExecutorService workers = Executors.newFixedThreadPool(8);
 
-    public WebServer(int port, QuizManager manager, Path webRoot) throws IOException {
+    public WebServer(int port, QuizManager manager, UserStore users, AttemptStore attempts,
+                     Path webRoot, boolean allowRegistration) throws IOException {
         // Listens only on this computer.
         server = HttpServer.create(
                 new InetSocketAddress(InetAddress.getLoopbackAddress(), port), 0);
-        server.createContext("/api/", new ApiHandler(manager));
-        server.createContext("/", new StaticFileHandler(webRoot));
+        int actualPort = server.getAddress().getPort();
+        server.createContext("/style.css", new StaticFileHandler(webRoot));
+        server.createContext("/", new AppHandler(manager, users, attempts, new SessionManager(),
+                actualPort, allowRegistration));
         server.setExecutor(workers);
     }
 

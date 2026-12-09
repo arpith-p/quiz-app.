@@ -1,0 +1,23 @@
+ATTEMPT|4f457307-1d60-491a-9c23-423b968b04bf|arpithp|1796794755524|1796794846316|0|90789|40|All|All|10
+ANS|1|TF|Web Technologies|Easy|JavaScript can change the content of a page after it has loaded.|True|It does so through the Document Object Model.
+ANS|0|TF|Web Technologies|Hard|HTTP is a stateless protocol.|True|Each request is independent unless the application adds state.
+ANS|0|MCQ|Web Technologies|Easy|Which language is mainly used to style web pages?|CSS|HTTP|Java|HTML|A|CSS controls colours, spacing and layout.
+ANS|3|MCQ|Object Oriented Programming|Easy|Which access modifier hides a field from all other classes?|public|static|private|protected|C|Private members are accessible only inside their own class.
+ANS|0|MCQ|Java Basics|Medium|What is the result of the expression 7 / 2 when both operands are integers?|3.5|4|3|2|C|Integer division discards the fractional part.
+ANS|0|TF|Collections and Exceptions|Hard|A HashMap guarantees that keys are returned in the order they were inserted.|False|Use LinkedHashMap when insertion order must be preserved.
+ANS|2|MCQ|Web Technologies|Medium|Which HTTP status code means that the requested resource was not found?|200|500|404|301|C|404 is the Not Found status code.
+ANS|1|TF|Collections and Exceptions|Easy|An ArrayList can grow in size as elements are added.|True|Unlike an array, an ArrayList resizes itself.
+ANS|3|MCQ|Java Basics|Medium|Which loop always executes its body at least once?|for|while|enhanced for|do-while|D|A do-while loop checks its condition after the body.
+ANS|1|TF|Object Oriented Programming|Medium|An abstract class can have a constructor.|True|The constructor runs when an object of a subclass is created.
+END
+ATTEMPT|08b949df-f9a2-4cfc-a981-df0499f43562|10120|1796796216709|1796796358224|0|141515|40|Object Oriented Programming|All|10
+ANS|0|MCQ|Object Oriented Programming|Hard|A superclass reference holds a subclass object and calls an overridden method. Which version runs?|The subclass version|Both versions|Neither; it fails to compile|The superclass version|A|Java selects the method by the actual object type at run time.
+ANS|0|TF|Object Oriented Programming|Hard|A Java class can extend more than one class directly.|False|Java allows only one direct superclass but many interfaces.
+ANS|0|MCQ|Object Oriented Programming|Easy|Which keyword is used by a class to inherit another class?|inherits|extends|imports|implements|B|A class uses extends to inherit from a superclass.
+ANS|1|MCQ|Object Oriented Programming|Easy|Which access modifier hides a field from all other classes?|public|protected|static|private|D|Private members are accessible only inside their own class.
+ANS|1|MCQ|Object Oriented Programming|Easy|What is an object in Java?|A compiled file|A type of loop|A reserved keyword|An instance of a class|D|A class is a blueprint and an object is an instance created from it.
+ANS|-1|MCQ|Object Oriented Programming|Medium|Bundling data with the methods that operate on it and restricting direct access is called|Recursion|Polymorphism|Inheritance|Encapsulation|D|Encapsulation protects the internal state of an object.
+ANS|1|MCQ|Object Oriented Programming|Medium|Which feature lets a subclass provide its own version of an inherited method?|Packaging|Method overriding|Encapsulation|Method overloading|B|Overriding replaces the inherited behaviour in the subclass.
+ANS|0|TF|Object Oriented Programming|Medium|An abstract class can have a constructor.|True|The constructor runs when an object of a subclass is created.
+ANS|2|MCQ|Object Oriented Programming|Hard|Which of these cannot be overridden in a subclass?|A protected instance method|An abstract method|A public instance method|A final method|D|The final modifier prevents a method from being overridden.
+END

@@ -1,34 +1,47 @@
-
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
- * Loads questions from a text file. Each line is
- * TYPE|Category|Difficulty|Question|options...|answer|explanation
+ * The questions students are quizzed on. The built-in questions come from questions.txt.
+ * Questions added by a teacher are saved in a second file, in the same line format, and
+ * are loaded again every time the application starts.
+ * Each line is TYPE|Category|Difficulty|Question|options...|answer|explanation
  */
 public class QuestionBank {
 
     /** Filter value that matches every category or difficulty. */
     public static final String ALL = "All";
 
-    private final List<Question> questions;
+    private final List<Question> questions = new CopyOnWriteArrayList<>();
+    private final Set<Question> teacherCreated = ConcurrentHashMap.newKeySet();
+    private volatile Path teacherFile;
 
     public QuestionBank(List<Question> questions) {
         if (questions == null || questions.isEmpty()) {
             throw new IllegalArgumentException("The question bank is empty");
         }
-        this.questions = List.copyOf(questions);
+        this.questions.addAll(questions);
     }
 
     public static QuestionBank load(Path file) throws IOException {
+        List<Question> loaded = readFile(file);
+        if (loaded.isEmpty()) {
+            throw new IOException("No questions found in " + file);
+        }
+        return new QuestionBank(loaded);
+    }
+
+    private static List<Question> readFile(Path file) throws IOException {
         List<Question> loaded = new ArrayList<>();
         List<String> lines = Files.readAllLines(file, StandardCharsets.UTF_8);
         for (int i = 0; i < lines.size(); i++) {
@@ -43,27 +56,74 @@ public class QuestionBank {
                         + ": " + e.getMessage(), e);
             }
         }
-        if (loaded.isEmpty()) {
-            throw new IOException("No questions found in " + file);
-        }
-        return new QuestionBank(loaded);
+        return loaded;
     }
 
-    static Question parseLine(String line) {
-        String[] parts = line.split("\\|", -1);
+    /**
+     * Adds the questions that teachers created earlier and remembers the file,
+     * so that questions created from now on are saved there. The file may not exist yet.
+     */
+    public void useTeacherFile(Path file) throws IOException {
+        if (Files.exists(file)) {
+            for (Question q : readFile(file)) {
+                questions.add(q);
+                teacherCreated.add(q);
+            }
+        }
+        teacherFile = file;
+    }
+
+    /**
+     * Saves a new question and makes it available to quizzes straight away.
+     * The write happens first, so a question that could not be saved is never offered to students.
+     */
+    public synchronized void addTeacherQuestion(Question question)
+            throws InvalidInputException, IOException {
+        String text = normalise(question.getText());
+        for (Question existing : questions) {
+            if (normalise(existing.getText()).equals(text)
+                    && existing.getCategory().equalsIgnoreCase(question.getCategory())) {
+                throw new InvalidInputException("This question already exists in that category");
+            }
+        }
+        Path file = teacherFile;
+        if (file != null) {
+            Storage.append(file, question.toRecord() + System.lineSeparator());
+        }
+        questions.add(question);
+        teacherCreated.add(question);
+    }
+
+    private static String normalise(String text) {
+        return text.trim().replaceAll("\\s+", " ").toLowerCase(Locale.ROOT);
+    }
+
+    public boolean isTeacherCreated(Question question) {
+        return teacherCreated.contains(question);
+    }
+
+    /** Parses one line of a question file. A | inside a field is written as \| */
+    public static Question parseLine(String line) {
+        List<String> fields = RecordFormat.split(line);
+        String[] parts = fields.toArray(new String[0]);
         for (int i = 0; i < parts.length; i++) {
             parts[i] = parts[i].trim();
         }
         if (parts.length < 6) {
             throw new IllegalArgumentException("Too few fields");
         }
-        Difficulty difficulty = Difficulty.valueOf(parts[2].toUpperCase());
+        Difficulty difficulty;
+        try {
+            difficulty = Difficulty.valueOf(parts[2].toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("Unknown difficulty: " + parts[2]);
+        }
 
         if (parts[0].equals("MCQ")) {
             if (parts.length != 10) {
                 throw new IllegalArgumentException("An MCQ line needs 10 fields");
             }
-            List<String> options = Arrays.asList(parts).subList(4, 8);
+            List<String> options = List.of(parts).subList(4, 8);
             int answer = "ABCD".indexOf(parts[8]);
             if (parts[8].length() != 1 || answer < 0) {
                 throw new IllegalArgumentException("The answer must be A, B, C or D");
@@ -98,6 +158,10 @@ public class QuestionBank {
         return Collections.unmodifiableList(matches);
     }
 
+    public List<Question> all() {
+        return Collections.unmodifiableList(new ArrayList<>(questions));
+    }
+
     public Set<String> getCategories() {
         Set<String> categories = new LinkedHashSet<>();
         for (Question q : questions) {
@@ -108,5 +172,9 @@ public class QuestionBank {
 
     public int size() {
         return questions.size();
+    }
+
+    public int teacherCreatedCount() {
+        return teacherCreated.size();
     }
 }

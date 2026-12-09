@@ -23,6 +23,19 @@ public class MultipleChoiceQuestion extends Question {
     }
 
     @Override
+    public String toRecord() {
+        List<String> fields = new ArrayList<>();
+        fields.add("MCQ");
+        fields.add(getCategory());
+        fields.add(getDifficulty().getLabel());
+        fields.add(getText());
+        fields.addAll(getOptions());
+        fields.add(String.valueOf("ABCD".charAt(getCorrectIndex())));
+        fields.add(getExplanation());
+        return RecordFormat.join(fields);
+    }
+
+    @Override
     public Question prepareForAttempt(Random random) {
         List<Integer> order = new ArrayList<>();
         for (int i = 0; i < getOptions().size(); i++) {

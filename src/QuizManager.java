@@ -10,7 +10,10 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
-/** Creates quizzes, keeps track of them and schedules their automatic submission. */
+/**
+ * Creates quizzes for students, keeps track of them and schedules their automatic submission.
+ * A quiz can only be reached by the student who started it.
+ */
 public class QuizManager {
 
     /** Question counts offered to the user. */
@@ -19,6 +22,7 @@ public class QuizManager {
     private static final long KEEP_AFTER_END_MILLIS = TimeUnit.HOURS.toMillis(2);
 
     private final QuestionBank bank;
+    private final AttemptStore attempts;
     private final int secondsPerQuestion;
     private final int passPercentage;
     private final Random random = new Random();
@@ -32,6 +36,12 @@ public class QuizManager {
             });
 
     public QuizManager(QuestionBank bank, int secondsPerQuestion, int passPercentage) {
+        this(bank, null, secondsPerQuestion, passPercentage);
+    }
+
+    /** @param attempts where finished attempts are saved; may be null (used by some tests) */
+    public QuizManager(QuestionBank bank, AttemptStore attempts, int secondsPerQuestion,
+                       int passPercentage) {
         if (secondsPerQuestion <= 0) {
             throw new IllegalArgumentException("Seconds per question must be positive");
         }
@@ -39,6 +49,7 @@ public class QuizManager {
             throw new IllegalArgumentException("Pass percentage must be between 0 and 100");
         }
         this.bank = bank;
+        this.attempts = attempts;
         this.secondsPerQuestion = secondsPerQuestion;
         this.passPercentage = passPercentage;
     }
@@ -73,9 +84,18 @@ public class QuizManager {
         throw new InvalidInputException("Number of questions must be 5, 10, 15 or 20");
     }
 
-    /** Picks random questions, starts the timer and schedules auto submission. */
-    public Quiz startQuiz(String category, String difficulty, int count)
+    /**
+     * Picks random questions for a student, starts the timer and schedules auto submission.
+     * A student can have only one quiz running at a time.
+     */
+    public synchronized Quiz startQuiz(String ownerId, String category, String difficulty, int count)
             throws InvalidInputException {
+        if (ownerId == null || ownerId.isBlank()) {
+            throw new InvalidInputException("A quiz must belong to a student");
+        }
+        if (findActiveQuiz(ownerId) != null) {
+            throw new InvalidInputException("You already have a quiz in progress. Finish it first.");
+        }
         validateCount(count);
         List<Question> pool = new ArrayList<>(findCandidates(category, difficulty));
         if (pool.isEmpty()) {
@@ -91,7 +111,8 @@ public class QuizManager {
         removeOldQuizzes();
         String id = UUID.randomUUID().toString();
         long duration = getDurationMillis(selected.size());
-        Quiz quiz = new Quiz(id, selected, new TimerManager(duration), passPercentage);
+        Quiz quiz = new Quiz(id, ownerId, category, difficulty, count, selected,
+                new TimerManager(duration), passPercentage, this::saveAttempt);
         quizzes.put(id, quiz);
         createdAt.put(id, System.currentTimeMillis());
         scheduleAutoSubmit(quiz, duration);
@@ -108,12 +129,49 @@ public class QuizManager {
         }, delayMillis, TimeUnit.MILLISECONDS);
     }
 
-    public Quiz getQuiz(String id) throws QuizNotFoundException {
+    private void saveAttempt(Quiz quiz) {
+        if (attempts == null) {
+            return;
+        }
+        try {
+            attempts.record(Attempt.of(quiz));
+        } catch (java.io.IOException e) {
+            System.err.println("Could not write the attempt to disk: " + e.getMessage());
+        }
+    }
+
+    /**
+     * The quiz with this id, but only if it belongs to the given student. A quiz of another
+     * student is reported as not found, so its existence is not revealed either.
+     */
+    public Quiz getQuiz(String id, String ownerId) throws QuizNotFoundException {
         Quiz quiz = id == null ? null : quizzes.get(id);
-        if (quiz == null) {
+        if (quiz == null || ownerId == null || !quiz.getOwnerId().equalsIgnoreCase(ownerId)) {
             throw new QuizNotFoundException("Quiz not found. Please start a new quiz.");
         }
         return quiz;
+    }
+
+    /** The student's quiz that is still running, or null. */
+    public Quiz findActiveQuiz(String ownerId) {
+        for (Quiz quiz : quizzes.values()) {
+            if (quiz.getOwnerId().equalsIgnoreCase(ownerId) && !quiz.isSubmitted()) {
+                return quiz;
+            }
+        }
+        return null;
+    }
+
+    /** Every quiz that is running now, for the teacher's live view. */
+    public List<Quiz> activeQuizzes() {
+        List<Quiz> active = new ArrayList<>();
+        for (Quiz quiz : quizzes.values()) {
+            if (!quiz.isSubmitted()) {
+                active.add(quiz);
+            }
+        }
+        active.sort((a, b) -> Long.compare(b.getStartedAtMillis(), a.getStartedAtMillis()));
+        return active;
     }
 
     private void removeOldQuizzes() {

@@ -1,0 +1,7 @@
+# role|id|name|password hash. Do not edit by hand.
+TEACHER|teacher|Demo Teacher|120000:icUKNVCJ2QB4cUjn29sHNA==:5Yy8BpZCdJwhN59efSNCRpo/hpcD9pFdVnRvyXp2sR8=
+STUDENT|student1|Student One|120000:8BsZvC7JeTEycmwB+U0CNw==:Qfq/slVEhrzrb133QIaI6zJ1a245YgXQZ8o+PLUJ4c0=
+STUDENT|student2|Student Two|120000:m+A+vQ/gqN4U2EU9To/RZA==:LK/Rqh0BjHc4KUTCrD6WUzGiVd3a6PDk6i4CBmUHTnw=
+STUDENT|arpithp|Arpith P|120000:puWVEWZumzJr01Y0Vnlndg==:eafrsOsHjho0lqysMLgaL+tNy0FoYI60muX3glbhsso=
+TEACHER|mr.arpith|Teacher mr.arpith|120000:liVvoS0nDvmXNZ9o/+Sm6Q==:22ctwyShG+C4uWidBYn7WMm4ymSvdR8mqiaKEux4mOc=
+STUDENT|10120|Prajwal Chavan|120000:cfD9QAck0xYFub06Uj0r7A==:8RYWOJdCktHjFSP+TzmN/Vhlj09wAhy1NONt0jkUQIM=

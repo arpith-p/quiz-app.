@@ -17,6 +17,12 @@ public class TrueFalseQuestion extends Question {
     }
 
     @Override
+    public String toRecord() {
+        return RecordFormat.join(List.of("TF", getCategory(), getDifficulty().getLabel(), getText(),
+                getCorrectIndex() == 0 ? "True" : "False", getExplanation()));
+    }
+
+    @Override
     public Question prepareForAttempt(Random random) {
         return this;
     }
